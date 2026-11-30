@@ -13,7 +13,7 @@ authors:
     given-names: "Ashutosh"
     affiliation: "CherryRoad Technologies"
 repository-code: "https://github.com/ashutoshrana/haystack-ferpa-filter"
-license: MIT
+license: Apache-2.0
 keywords:
   - ferpa
   - haystack

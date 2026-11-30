@@ -1,45 +1,39 @@
-# Adoption
+# Usage and download metrics
 
-## PyPI Downloads
+## PyPI downloads
 
-Verified via [pypistats.org](https://pypistats.org/packages/ferpa-haystack).
+Historical download figures recorded from [PyPI Stats](https://pypistats.org/packages/ferpa-haystack).
 
 | Week of | Downloads |
 |---------|-----------|
 | 2026-04-20 | ~110 |
 
-Downloads are organic — no self-installs, no promotional campaigns.
+These are download events, not counts of unique users, independent adopters,
+or production installations. [PyPI Stats](https://pypistats.org/faqs) includes
+automated CI/CD downloads.
 
-## How It Is Used
+## What the component is designed to do
 
-`ferpa-haystack` (installed as `haystack-ferpa-filter`) provides a
-Haystack-native document filter component that enforces FERPA access
-control at the retrieval layer, before documents enter the LLM context window.
+Install the `ferpa-haystack` distribution from PyPI. The filter runs **after
+retrieval and before prompt construction**, so the application can keep
+documents outside the configured identity and category scope out of the
+generator input.
 
-Teams use it to:
+1. **Check student and institution scope.** Private documents need complete,
+   matching identity metadata and an allowed category.
+2. **Handle public content explicitly.** Only records with a trusted
+   `classification="public"` label and no identity fields take the public
+   path. Missing identity metadata alone does not mark a document as public.
+3. **Return a structured audit result.** The caller is responsible for
+   protecting and persisting the record and for applying the filter on every
+   relevant path.
 
-1. **Gate retrieval by student identity** — only documents belonging to the
-   authenticated student and their authorized institution pass the filter
-   (FERPA 34 CFR § 99.3 definition of "education records")
-2. **Enforce category authorization** — academic records, financial records,
-   disciplinary records each require explicit authorization per § 99.31
-3. **Generate FERPA disclosure audit records** — every filter decision
-   produces a `FERPADisclosureRecord` per 34 CFR § 99.32 audit log requirement
-4. **Pass through shared content** — general institutional documents
-   (course catalogs, policy documents) without identity metadata are
-   passed through without restriction
+See the [native Haystack pipeline tests](integration_tests/test_pipeline_boundary.py)
+for the synthetic retrieval-to-prompt checks. These checks demonstrate the
+configured filter behavior, not deployment at any institution or FERPA
+compliance on their own.
 
-## Why Pre-Retrieval
+## Related packages
 
-Post-retrieval FERPA filtering is architecturally insufficient:
-a document that reaches the LLM context window has already been
-"disclosed" under FERPA's definition, regardless of whether the
-final response includes the content.
-
-This component enforces FERPA **at the retrieval layer**, before any
-document enters the LLM context window.
-
-## Related Packages
-
-- [enterprise-rag-patterns](https://pypi.org/project/enterprise-rag-patterns/) — Broader compliance-aware RAG patterns (FERPA, HIPAA, GDPR, and 65+ regulations)
+- [enterprise-rag-patterns](https://pypi.org/project/enterprise-rag-patterns/) — Broader compliance-aware RAG patterns
 - [regulated-ai-governance](https://pypi.org/project/regulated-ai-governance/) — Policy enforcement for AI agent frameworks
