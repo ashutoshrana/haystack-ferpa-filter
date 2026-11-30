@@ -118,6 +118,16 @@ JSON reports fixture hash, dependency versions, environment, corpus size, candid
 
 The [pipeline tests](integration_tests/test_pipeline_boundary.py) cover sync/async prompts and rechecking a reused candidate list after an application supplies a new grant snapshot. They do not claim provider-cache invalidation, external permission synchronization or immediate distributed revocation. Haystack 2.20 uses `AsyncPipeline`; Haystack 3.1 uses `Pipeline.run_async`, selected by capability.
 
+### Fixed-budget retrieval utility
+
+Run the separate [utility benchmark](benchmarks/retrieval_utility.py) to see how a policy gate can keep a prompt clean while a tight retrieval budget leaves it with no authorized relevant material:
+
+```bash
+HAYSTACK_TELEMETRY_ENABLED=false python -m benchmarks.retrieval_utility --top-k 1 2 4
+```
+
+The same synthetic corpus, query and candidate budget apply to each path. End-to-end authorized recall divides the number of authorized relevant IDs in the actual prompt by the total eligible relevant IDs in the corpus. Candidate retention uses the eligible relevant IDs returned by the retriever as its denominator; it is reported as `null` when no eligible candidates were returned. Restricted prompt IDs or content are checked separately. This is an offline, sync-only BM25 study of one fixture, not a measurement of production recall or model output. The original boundary benchmark remains the full-fixture safety check.
+
 ---
 
 ## Filtering Layers
