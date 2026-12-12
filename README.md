@@ -16,6 +16,21 @@ Use this package when building a Haystack advising or student-services assistant
 
 **Limits:** the application must authenticate users, supply trusted scopes and metadata, and connect only filtered documents to its prompt builder. Public classification must come from trusted ingestion. Audit output must be stored by the caller. These components implement retrieval controls; they do not establish legal compliance, authenticate users or erase source records from a document store.
 
+**Not using Haystack?** Use [enterprise-rag-patterns](https://github.com/ashutoshrana/enterprise-rag-patterns) instead. Its framework-independent `FERPAContextPolicy.filter_retrieved_documents` filters plain document dictionaries by the same student, institution and category scope, so it can sit after any retriever whose results you can map to dictionaries (see its [quick start](https://github.com/ashutoshrana/enterprise-rag-patterns#quick-start)).
+
+## Why import a tested gate instead of hand-rolling one
+
+The [retrieval-boundary benchmark](benchmarks/retrieval_boundary.py) runs a real in-memory BM25 retriever → filter → prompt builder → recording generator over a [9-record synthetic fixture](benchmarks/retrieval_cases.json) for one student scope: 2 records are permitted (`allowed`, `public`) and 7 are seeded canaries (wrong student, wrong institution, wrong category, missing metadata, malformed ID, conflicting public label, null identity with a public label). Synchronous results, Haystack 3.6.0 / Python 3.13:
+
+| Path | Records reaching the prompt | Unauthorized records | Authorized recall |
+|------|----------------------------:|---------------------:|------------------:|
+| Retriever only (deliberate bypass) | 9 | 7 | 1.0 |
+| Haystack native attribute filter only | 3 | 1 (`null-public`) | 1.0 |
+| `FERPAMetadataFilter` | 2 | 0 | 1.0 |
+| Native filter + `FERPAMetadataFilter` | 2 | 0 | 1.0 |
+
+The native-filter row reflects the chosen baseline predicate (null comparisons also match absent identity fields); it does not claim Haystack cannot implement authorization. A gate placed after a tight `top_k` can also leave the prompt empty: in the [fixed-budget utility benchmark](benchmarks/retrieval_utility.py), the gate alone returned 0.0 end-to-end authorized recall at `top_k` 1 and 2 and 1.0 at 4, so combine it with a native pre-filter (0.5, 1.0 and 1.0). Both studies are synthetic single-fixture diagnostics, not production recall or performance evidence; [reproduce them](#run-the-tutorial-and-boundary-benchmark) from a checkout.
+
 ---
 
 ## The Problem
@@ -356,10 +371,20 @@ print(record.to_log_entry())
 
 ---
 
-## Related Projects
+## Related governance libraries
 
-- **[enterprise-rag-patterns](https://github.com/ashutoshrana/enterprise-rag-patterns)** — FERPA, HIPAA, GDPR compliance patterns for RAG across 50+ regulated sectors
-- **[regulated-ai-governance](https://github.com/ashutoshrana/regulated-ai-governance)** — Policy enforcement for AI agents across 25 jurisdictions
+Six independent libraries by the same author; adopt any one on its own.
+
+| Library | Focus | Use it when |
+|---------|-------|-------------|
+| **ferpa-haystack** (this repo: `haystack-ferpa-filter`) | Haystack-native FERPA filter | Haystack pipelines that need identity, institution and category checks on retrieved `Document`s |
+| [enterprise-rag-patterns](https://github.com/ashutoshrana/enterprise-rag-patterns) | What to retrieve | Framework-independent retrieval policies and adapters for regulated RAG |
+| [regulated-ai-governance](https://github.com/ashutoshrana/regulated-ai-governance) | What agents may do | Action policies, audit records and SDK adapters for AI agents |
+| [confidence-escalation](https://github.com/ashutoshrana/confidence-escalation) | When an agent should stop | Confidence-gated escalation and pre-action gates for LLM agents |
+| [integration-automation-patterns](https://github.com/ashutoshrana/integration-automation-patterns) | How data flows | Idempotent events, outbox, sagas and an authenticated MCP resource server |
+| [voice-ai-governance](https://github.com/ashutoshrana/voice-ai-governance) | Voice and SMS | Warm-transfer state, PII scrubbing and consent checks for voice/SMS AI |
+
+Not sure which one you need? The [portfolio guide](https://github.com/ashutoshrana/ashutoshrana/blob/main/PROJECT_GUIDE.md) compares them.
 
 ---
 
